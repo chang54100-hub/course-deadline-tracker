@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>課表與作業死線追蹤器 | Course & Deadline Tracker</title>
+  <style>
+    /* ===========================
+       1. CSS Variables 主題設計系統
+       =========================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --border-subtle: #e2e8f0;
+
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --accent-text: #1e40af;
+
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+
+      --priority-high-bg: #fee2e2;
+      --priority-high-text: #991b1b;
+      --priority-med-bg: #fef3c7;
+      --priority-med-text: #92400e;
+      --priority-low-bg: #e0f2fe;
+      --priority-low-text: #075985;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-surface: #1e293b;
+      --bg-subtle: #0f172a;
+      --bg-hover: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --border-subtle: #283548;
+
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: #1e3a8a;
+      --accent-text: #bfdbfe;
+
+      --success: #10b981;
+      --success-soft: #064e3b;
+      --warning: #f59e0b;
+      --warning-soft: #78350f;
+      --danger: #ef4444;
+      --danger-soft: #7f1d1d;
+
+      --priority-high-bg: #7f1d1d;
+      --priority-high-text: #fecaca;
+      --priority-med-bg: #78350f;
+      --priority-med-text: #fde68a;
+      --priority-low-bg: #0c4a6e;
+      --priority-low-text: #bae6fd;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    /* ===========================
+       2. 基礎重設與排版
+       =========================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 0.9375rem;
+      color: inherit;
+    }
+
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        padding: 20px 24px 40px;
+      }
+    }
+
+    /* ===========================
+       3. 頂部導覽列
+       =========================== */
+    .navbar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 通用按鈕 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: transparent;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* ===========================
+       4. 統計儀表板 (4張卡片)
+       =========================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.is-danger { color: var(--danger); }
+    .stat-value.is-warning { color: var(--warning); }
+    .stat-value.is-success { color: var(--success); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-hover);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* ===========================
+       5. 手機版 Tab 切換
+       =========================== */
+    .mobile-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-surface);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .mobile-tab {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mobile-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-tabs {
+        display: none;
+      }
+    }
+
+    /* ===========================
+       6. 主內容雙欄佈局
+       =========================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (max-width: 1023px) {
+      .panel.hidden-mobile {
+        display: none;
+      }
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===========================
+       7. 表單樣式與錯誤/警告提示
+       =========================== */
+    .form-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .form-card-title {
+      margin: 0 0 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .form-grid.cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .form-grid.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .alert-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: none;
+      line-height: 1.4;
+    }
+
+    .alert-box.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .alert-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+
+    /* ===========================
+       8. CSS Grid 週課表網格
+       =========================== */
+    .timetable-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    .timetable-grid {
+      display: grid;
+      grid-template-columns: 52px repeat(7, minmax(92px, 1fr));
+      grid-template-rows: 38px repeat(14, 44px);
+      min-width: 700px;
+      position: relative;
+    }
+
+    .tt-header {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .tt-period {
+      background: var(--bg-subtle);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .tt-cell {
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tt-course-block {
+      margin: 2px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      color: #ffffff;
+      font-size: 0.76rem;
+      line-height: 1.25;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 2px;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      z-index: 1;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .tt-course-block:hover {
+      transform: scale(1.015);
+      filter: brightness(1.06);
+      z-index: 3;
+    }
+
+    .tt-course-name {
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .tt-course-room {
+      font-size: 0.7rem;
+      opacity: 0.92;
+      word-break: break-word;
+    }
+
+    /* 課程清單小標籤 */
+    .course-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .course-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .course-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip-btn {
+      background: transparent;
+      border: none;
+      padding: 0 2px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .chip-btn:hover {
+      color: var(--text-primary);
+    }
+
+    /* ===========================
+       9. 作業篩選、搜尋與清單
+       =========================== */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease;
+    }
+
+    .task-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .task-card.is-overdue {
+      border-left-color: var(--danger);
+      background: linear-gradient(90deg, var(--danger-soft) 0%, var(--bg-surface) 24%);
+    }
+
+    .task-card.is-completed {
+      border-left-color: var(--success);
+      opacity: 0.72;
+    }
+
+    .task-card.is-completed .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .task-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-high {
+      background: var(--priority-high-bg);
+      color: var(--priority-high-text);
+    }
+
+    .badge-medium {
+      background: var(--priority-med-bg);
+      color: var(--priority-med-text);
+    }
+
+    .badge-low {
+      background: var(--priority-low-bg);
+      color: var(--priority-low-text);
+    }
+
+    .badge-course {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .countdown-text {
+      font-weight: 700;
+    }
+
+    .countdown-text.overdue { color: var(--danger); }
+    .countdown-text.soon { color: var(--warning); }
+    .countdown-text.done { color: var(--success); }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+
+    .empty-icon {
+      font-size: 2.2rem;
+      margin-bottom: 6px;
+    }
+
+    /* ===========================
+       10. 自訂對話框 (Modal) 與 Toast
+       =========================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .modal-content {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      white-space: pre-line;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      left: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 1100;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+      animation: toast-in 0.2s ease;
+    }
+
+    .toast.is-error {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .toast.is-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .toast-undo {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 頂部導覽列 -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">課</div>
+        <div>
+          <h1 class="brand-title">課表與作業死線追蹤器</h1>
+          <p class="brand-sub">離線優先 · 本地儲存 (Local Time)</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="themeToggleBtn" class="btn" type="button" aria-label="切換亮暗主題">🌙 深色模式</button>
+        <button id="exportBtn" class="btn" type="button">⬇ 匯出 JSON</button>
+        <button id="importBtn" class="btn" type="button">⬆ 匯入 JSON</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
+      </div>
+    </header>
+
+    <!-- 頂部統計儀表板 -->
+    <section class="stats-grid" aria-label="作業統計摘要">
+      <div class="stat-card">
+        <span class="stat-label">待辦總數</span>
+        <span id="statPending" class="stat-value">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">本週到期（7 天內）</span>
+        <span id="statWeek" class="stat-value is-warning">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">已逾期</span>
+        <span id="statOverdue" class="stat-value is-danger">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">
+          <span>完成率</span>
+          <span id="statRateDetail" style="font-size:0.75rem;color:var(--text-muted);">0/0</span>
+        </span>
+        <span id="statRate" class="stat-value is-success">0%</span>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div id="progressFill" class="progress-fill" style="width:0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 手機版分頁切換 -->
+    <nav class="mobile-tabs" aria-label="行動版分頁切換">
+      <button type="button" class="mobile-tab active" data-tab="courses">📅 每週課表</button>
+      <button type="button" class="mobile-tab" data-tab="tasks">✅ 作業死線</button>
+    </nav>
+
+    <!-- 主要雙欄內容 -->
+    <main class="main-grid">
+      <!-- 左欄：每週課表與課程管理 (FR-01) -->
+      <section id="coursesPanel" class="panel" aria-label="每週課表與課程管理">
+        <div class="panel-header">
+          <h2 class="panel-title">📅 每週課表與課程管理</h2>
+        </div>
+
+        <form id="courseForm" class="form-card" novalidate>
+          <div class="form-card-title">
+            <span id="courseFormTitle">新增課程</span>
+            <button type="button" id="courseCancelEditBtn" class="btn btn-sm" style="display:none;">取消編輯</button>
+          </div>
+          <input type="hidden" id="courseIdInput" />
+          <div class="form-grid cols-2">
+            <div class="form-group span-2">
+              <label class="form-label" for="courseNameInput">課程名稱（必填，1–40 字）</label>
+              <input id="courseNameInput" class="form-input" type="text" maxlength="40" placeholder="例如：資料結構" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="courseDaySelect">星期</label>
+              <select id="courseDaySelect" class="form-select">
+                <option value="1">週一</option>
+                <option value="2">週二</option>
+                <option value="3">週三</option>
+                <option value="4">週四</option>
+                <option value="5">週五</option>
+                <option value="6">週六</option>
+                <option value="7">週日</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="courseRoomInput">教室（選填，0–20 字）</label>
+              <input id="courseRoomInput" class="form-input" type="text" maxlength="20" placeholder="例如：資電 234" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="courseStartSelect">開始節次（1–14）</label>
+              <select id="courseStartSelect" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="courseEndSelect">結束節次（1–14）</label>
+              <select id="courseEndSelect" class="form-select"></select>
+            </div>
+          </div>
+
+          <div id="courseErrorBox" class="alert-box alert-error" role="alert"></div>
+          <div id="courseWarningBox" class="alert-box alert-warning" role="status"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="courseSubmitBtn" class="btn btn-primary">＋ 新增課程</button>
+            <button type="button" id="courseDeleteBtn" class="btn btn-danger" style="display:none;">刪除課程</button>
+          </div>
+        </form>
+
+        <!-- CSS Grid 視覺化週課表 -->
+        <div class="timetable-wrapper">
+          <div id="timetableGrid" class="timetable-grid"></div>
+        </div>
+
+        <!-- 課程清單標籤 -->
+        <div id="courseListChips" class="course-chips" aria-label="已建立課程清單"></div>
+      </section>
+
+      <!-- 右欄：作業死線管理與篩選 (FR-02, FR-03) -->
+      <section id="tasksPanel" class="panel hidden-mobile" aria-label="作業死線清單">
+        <div class="panel-header">
+          <h2 class="panel-title">✅ 作業死線追蹤</h2>
+        </div>
+
+        <form id="taskForm" class="form-card" novalidate>
+          <div class="form-card-title">
+            <span id="taskFormTitle">新增作業</span>
+            <button type="button" id="taskCancelEditBtn" class="btn btn-sm" style="display:none;">取消編輯</button>
+          </div>
+          <input type="hidden" id="taskIdInput" />
+          <div class="form-grid cols-2">
+            <div class="form-group span-2">
+              <label class="form-label" for="taskTitleInput">作業標題（必填，1–60 字）</label>
+              <input id="taskTitleInput" class="form-input" type="text" maxlength="60" placeholder="例如：HW3 紅黑樹實作" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="taskCourseSelect">所屬課程</label>
+              <select id="taskCourseSelect" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="taskPrioritySelect">優先級</label>
+              <select id="taskPrioritySelect" class="form-select">
+                <option value="high">高 (High)</option>
+                <option value="medium" selected>中 (Medium)</option>
+                <option value="low">低 (Low)</option>
+              </select>
+            </div>
+            <div class="form-group span-2">
+              <label class="form-label" for="taskDueAtInput">截止時間（必填，本地時區）</label>
+              <input id="taskDueAtInput" class="form-input" type="datetime-local" />
+            </div>
+          </div>
+
+          <div id="taskErrorBox" class="alert-box alert-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="taskSubmitBtn" class="btn btn-primary">＋ 新增作業</button>
+          </div>
+        </form>
+
+        <!-- 篩選與搜尋 -->
+        <div class="filter-bar">
+          <div class="filter-pills" role="group" aria-label="作業狀態篩選">
+            <button type="button" class="pill-btn active" data-filter="all">全部</button>
+            <button type="button" class="pill-btn" data-filter="pending">待辦</button>
+            <button type="button" class="pill-btn" data-filter="overdue">已逾期</button>
+            <button type="button" class="pill-btn" data-filter="completed">已完成</button>
+          </div>
+          <input id="searchInput" class="form-input" type="search" placeholder="搜尋作業標題或課程名稱..." aria-label="搜尋作業標題或課程名稱" />
+        </div>
+
+        <!-- 作業清單 -->
+        <div id="taskList" class="task-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 自訂確認對話框 (取代 alert/confirm) -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box">
+      <h3 id="confirmModalTitle" class="modal-title">請確認</h3>
+      <p id="confirmModalMessage" class="modal-content"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" type="button" class="btn">取消</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-primary">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================
+         常數與儲存鍵名
+         ========================================= */
+      const STORAGE_KEY = "student_course_tracker_v1";
+      const THEME_KEY = "student_course_tracker_theme";
+      const SCHEMA_VERSION = 1;
+      const DAY_LABELS = ["", "週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+      const COURSE_COLORS = [
+        "#2563eb", "#7c3aed", "#059669", "#d97706",
+        "#db2777", "#0891b2", "#4f46e5", "#ea580c"
+      ];
+      const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
+      const PRIORITY_LABELS = { high: "高優先", medium: "中優先", low: "低優先" };
+
+      /* =========================================
+         應用程式狀態
+         ========================================= */
+      let state = {
+        schemaVersion: SCHEMA_VERSION,
+        courses: [],
+        tasks: []
+      };
+      let currentFilter = "all";
+      let searchQuery = "";
+      let activeMobileTab = "courses";
+      let undoTimer = null;
+      let lastDeletedTask = null;
+      let confirmResolver = null;
+
+      /* =========================================
+         工具函式 (XSS 防護、本地時間、ID 產生)
+         ========================================= */
+      function escapeHtml(str) {
+        if (str == null) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function generateId(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      /** 將 Date 物件轉為本地 datetime-local 字串 YYYY-MM-DDTHH:mm */
+      function toLocalDateTimeInput(date) {
+        return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+      }
+
+      /** 以本地時區解析 YYYY-MM-DDTHH:mm，避免 UTC 偏移 */
+      function parseLocalDateTime(str) {
+        if (typeof str !== "string") return null;
+        const m = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0, 0);
+      }
+
+      /** 格式化顯示截止時間 */
+      function formatDisplayDateTime(str) {
+        const d = parseLocalDateTime(str);
+        if (!d) return str;
+        const day = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+        return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} (${day}) ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      }
+
+      /** 取得課程對應的穩定色彩 */
+      function getCourseColor(index) {
+        return COURSE_COLORS[Math.abs(index) % COURSE_COLORS.length];
+      }
+
+      /** 取得相對剩餘時間文字與狀態 */
+      function getCountdownInfo(task, now) {
+        if (task.completed) {
+          return { text: "已完成", cls: "done", isOverdue: false, isSoon: false };
+        }
+        const due = parseLocalDateTime(task.dueAt);
+        if (!due) {
+          return { text: "時間格式無效", cls: "overdue", isOverdue: false, isSoon: false };
+        }
+        const diffMs = due.getTime() - now.getTime();
+        const absMin = Math.floor(Math.abs(diffMs) / 60000);
+        const days = Math.floor(absMin / 1440);
+        const hours = Math.floor((absMin % 1440) / 60);
+        const mins = absMin % 60;
+
+        let spanText = "";
+        if (days > 0) spanText = `${days} 天 ${hours} 小時`;
+        else if (hours > 0) spanText = `${hours} 小時 ${mins} 分鐘`;
+        else spanText = `${Math.max(1, mins)} 分鐘`;
+
+        if (diffMs < 0) {
+          return { text: `已逾期 ${spanText}`, cls: "overdue", isOverdue: true, isSoon: false };
+        }
+        const isSoon = diffMs <= 48 * 3600 * 1000;
+        return { text: `剩餘 ${spanText}`, cls: isSoon ? "soon" : "", isOverdue: false, isSoon };
+      }
+
+      /* =========================================
+         Toast 與確認 Modal
+         ========================================= */
+      function showToast(message, options = {}) {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = "toast";
+        if (options.type === "error") toast.classList.add("is-error");
+        if (options.type === "success") toast.classList.add("is-success");
+
+        const msgSpan = document.createElement("span");
+        msgSpan.textContent = message;
+        toast.appendChild(msgSpan);
+
+        if (options.undoAction) {
+          const undoBtn = document.createElement("button");
+          undoBtn.type = "button";
+          undoBtn.className = "toast-undo";
+          undoBtn.textContent = "復原 (Undo)";
+          undoBtn.addEventListener("click", () => {
+            options.undoAction();
+            toast.remove();
+          });
+          toast.appendChild(undoBtn);
+        }
+
+        container.appendChild(toast);
+        const duration = options.duration || 3500;
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, duration);
+      }
+
+      function showConfirm(title, message) {
+        return new Promise((resolve) => {
+          confirmResolver = resolve;
+          document.getElementById("confirmModalTitle").textContent = title;
+          document.getElementById("confirmModalMessage").textContent = message;
+          document.getElementById("confirmModal").classList.add("open");
+        });
+      }
+
+      function closeConfirm(result) {
+        document.getElementById("confirmModal").classList.remove("open");
+        if (confirmResolver) {
+          const fn = confirmResolver;
+          confirmResolver = null;
+          fn(result);
+        }
+      }
+
+      /* =========================================
+         資料儲存、載入與初始範例資料
+         ========================================= */
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast("儲存失敗：瀏覽器空間不足或受限", { type: "error" });
+        }
+      }
+
+      function createSeedData() {
+        const now = new Date();
+        const addHours = (h) => {
+          const d = new Date(now.getTime() + h * 3600 * 1000);
+          d.setMinutes(59, 0, 0);
+          return toLocalDateTimeInput(d);
+        };
+
+        const c1 = "course_ds";
+        const c2 = "course_la";
+        const c3 = "course_eng";
+
+        return {
+          schemaVersion: SCHEMA_VERSION,
+          courses: [
+            { id: c1, name: "資料結構", dayOfWeek: 1, startPeriod: 2, endPeriod: 4, room: "資電 234" },
+            { id: c2, name: "線性代數", dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "工學 102" },
+            { id: c3, name: "英文會話", dayOfWeek: 5, startPeriod: 5, endPeriod: 6, room: "人文 401" }
+          ],
+          tasks: [
+            { id: "task_1", courseId: c1, title: "HW3 紅黑樹與二元搜尋樹實作", dueAt: addHours(36), priority: "high", completed: false },
+            { id: "task_2", courseId: c2, title: "習題 4.2 特徵值與特徵向量", dueAt: addHours(-6), priority: "high", completed: false },
+            { id: "task_3", courseId: c3, title: "期中口說簡報草稿", dueAt: addHours(120), priority: "medium", completed: false },
+            { id: "task_4", courseId: null, title: "繳交系學會活動報名表", dueAt: addHours(150), priority: "low", completed: false },
+            { id: "task_5", courseId: c1, title: "Lab2 鏈結串列隨堂練習", dueAt: addHours(-48), priority: "medium", completed: true }
+          ]
+        };
+      }
+
+      function loadData() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state = createSeedData();
+          saveData();
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (validateSchema(parsed).ok) {
+            state = parsed;
+          } else {
+            state = createSeedData();
+            saveData();
+          }
+        } catch (err) {
+          state = createSeedData();
+          saveData();
+        }
+      }
+
+      /* =========================================
+         Schema 驗證 (用於匯入與載入)
+         ========================================= */
+      function validateSchema(data) {
+        if (!data || typeof data !== "object") {
+          return { ok: false, reason: "根物件格式不正確。" };
+        }
+        if (data.schemaVersion !== SCHEMA_VERSION) {
+          return { ok: false, reason: `不支援的 schemaVersion（預期為 ${SCHEMA_VERSION}）。` };
+        }
+        if (!Array.isArray(data.courses) || !Array.isArray(data.tasks)) {
+          return { ok: false, reason: "courses 或 tasks 不是陣列結構。" };
+        }
+        for (const c of data.courses) {
+          if (
+            !c || typeof c.id !== "string" ||
+            typeof c.name !== "string" || c.name.trim().length === 0 ||
+            typeof c.dayOfWeek !== "number" || c.dayOfWeek < 1 || c.dayOfWeek > 7 ||
+            typeof c.startPeriod !== "number" || typeof c.endPeriod !== "number" ||
+            c.startPeriod < 1 || c.endPeriod > 14 || c.startPeriod > c.endPeriod ||
+            typeof c.room !== "string"
+          ) {
+            return { ok: false, reason: "部分課程欄位格式錯誤或不合法。" };
+          }
+        }
+        const validPriorities = new Set(["low", "medium", "high"]);
+        for (const t of data.tasks) {
+          if (
+            !t || typeof t.id !== "string" ||
+            !(t.courseId === null || typeof t.courseId === "string") ||
+            typeof t.title !== "string" || t.title.trim().length === 0 ||
+            typeof t.dueAt !== "string" || !parseLocalDateTime(t.dueAt) ||
+            !validPriorities.has(t.priority) ||
+            typeof t.completed !== "boolean"
+          ) {
+            return { ok: false, reason: "部分作業欄位格式錯誤或不合法。" };
+          }
+        }
+        return { ok: true };
+      }
+
+      /* =========================================
+         主題管理
+         ========================================= */
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("themeToggleBtn");
+        btn.textContent = theme === "dark" ? "☀️ 亮色模式" : "🌙 深色模式";
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "dark" || saved === "light") {
+          applyTheme(saved);
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          applyTheme(prefersDark ? "dark" : "light");
+        }
+      }
+
+      /* =========================================
+         渲染函式
+         ========================================= */
+      function renderAll() {
+        renderStats();
+        renderTimetable();
+        renderCourseChips();
+        renderCourseSelectOptions();
+        renderTasks();
+      }
+
+      function renderStats() {
+        const now = new Date();
+        const weekLater = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
+        const total = state.tasks.length;
+        let completed = 0;
+        let pending = 0;
+        let dueThisWeek = 0;
+        let overdue = 0;
+
+        for (const t of state.tasks) {
+          if (t.completed) {
+            completed++;
+          } else {
+            pending++;
+            const due = parseLocalDateTime(t.dueAt);
+            if (due) {
+              if (due.getTime() < now.getTime()) overdue++;
+              else if (due.getTime() <= weekLater.getTime()) dueThisWeek++;
+            }
+          }
+        }
+
+        const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
+        document.getElementById("statPending").textContent = String(pending);
+        document.getElementById("statWeek").textContent = String(dueThisWeek);
+        document.getElementById("statOverdue").textContent = String(overdue);
+        document.getElementById("statRate").textContent = `${rate}%`;
+        document.getElementById("statRateDetail").textContent = `${completed}/${total}`;
+        document.getElementById("progressFill").style.width = `${rate}%`;
+        document.getElementById("progressBar").setAttribute("aria-valuenow", String(rate));
+      }
+
+      function renderTimetable() {
+        const grid = document.getElementById("timetableGrid");
+        grid.innerHTML = "";
+
+        // 表頭
+        const corner = document.createElement("div");
+        corner.className = "tt-header";
+        corner.textContent = "節";
+        corner.style.gridRow = "1";
+        corner.style.gridColumn = "1";
+        grid.appendChild(corner);
+
+        for (let d = 1; d <= 7; d++) {
+          const h = document.createElement("div");
+          h.className = "tt-header";
+          h.textContent = DAY_LABELS[d];
+          h.style.gridRow = "1";
+          h.style.gridColumn = String(d + 1);
+          grid.appendChild(h);
+        }
+
+        // 節次與背景網格
+        for (let p = 1; p <= 14; p++) {
+          const pCell = document.createElement("div");
+          pCell.className = "tt-period";
+          pCell.textContent = String(p);
+          pCell.style.gridRow = String(p + 1);
+          pCell.style.gridColumn = "1";
+          grid.appendChild(pCell);
+
+          for (let d = 1; d <= 7; d++) {
+            const cell = document.createElement("div");
+            cell.className = "tt-cell";
+            cell.style.gridRow = String(p + 1);
+            cell.style.gridColumn = String(d + 1);
+            grid.appendChild(cell);
+          }
+        }
+
+        // 課程區塊
+        state.courses.forEach((course, idx) => {
+          const block = document.createElement("div");
+          block.className = "tt-course-block";
+          block.style.backgroundColor = getCourseColor(idx);
+          block.style.gridColumn = String(course.dayOfWeek + 1);
+          block.style.gridRow = `${course.startPeriod + 1} / span ${course.endPeriod - course.startPeriod + 1}`;
+          block.title = `${course.name}（${DAY_LABELS[course.dayOfWeek]} 第 ${course.startPeriod}-${course.endPeriod} 節）點擊編輯或刪除`;
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "tt-course-name";
+          nameEl.textContent = course.name;
+          block.appendChild(nameEl);
+
+          if (course.room) {
+            const roomEl = document.createElement("div");
+            roomEl.className = "tt-course-room";
+            roomEl.textContent = course.room;
+            block.appendChild(roomEl);
+          }
+
+          block.addEventListener("click", () => startEditCourse(course.id));
+          grid.appendChild(block);
+        });
+      }
+
+      function renderCourseChips() {
+        const container = document.getElementById("courseListChips");
+        container.innerHTML = "";
+
+        if (state.courses.length === 0) {
+          const hint = document.createElement("span");
+          hint.style.fontSize = "0.84rem";
+          hint.style.color = "var(--text-muted)";
+          hint.textContent = "目前尚未新增任何課程，請使用上方表單建立。";
+          container.appendChild(hint);
+          return;
+        }
+
+        state.courses.forEach((c, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "course-chip";
+
+          const dot = document.createElement("span");
+          dot.className = "course-dot";
+          dot.style.backgroundColor = getCourseColor(idx);
+          chip.appendChild(dot);
+
+          const text = document.createElement("span");
+          text.textContent = `${c.name} · ${DAY_LABELS[c.dayOfWeek]} ${c.startPeriod}-${c.endPeriod}節`;
+          chip.appendChild(text);
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "chip-btn";
+          editBtn.title = "編輯課程";
+          editBtn.textContent = "✎";
+          editBtn.addEventListener("click", () => startEditCourse(c.id));
+          chip.appendChild(editBtn);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "chip-btn";
+          delBtn.title = "刪除課程";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => deleteCourse(c.id));
+          chip.appendChild(delBtn);
+
+          container.appendChild(chip);
+        });
+      }
+
+      function renderCourseSelectOptions() {
+        const select = document.getElementById("taskCourseSelect");
+        const currentVal = select.value;
+        select.innerHTML = "";
+
+        const noneOpt = document.createElement("option");
+        noneOpt.value = "";
+        noneOpt.textContent = "無關聯課程 / 其他";
+        select.appendChild(noneOpt);
+
+        state.courses.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name;
+          select.appendChild(opt);
+        });
+
+        if (currentVal && state.courses.some((c) => c.id === currentVal)) {
+          select.value = currentVal;
+        }
+      }
+
+      function renderTasks() {
+        const listEl = document.getElementById("taskList");
+        listEl.innerHTML = "";
+        const now = new Date();
+        const courseMap = new Map(state.courses.map((c) => [c.id, c.name]));
+        const q = searchQuery.trim().toLowerCase();
+
+        // 篩選
+        let filtered = state.tasks.filter((task) => {
+          const due = parseLocalDateTime(task.dueAt);
+          const isOverdue = !task.completed && due && due.getTime() < now.getTime();
+
+          if (currentFilter === "pending" && task.completed) return false;
+          if (currentFilter === "completed" && !task.completed) return false;
+          if (currentFilter === "overdue" && !isOverdue) return false;
+
+          if (q) {
+            const cName = (task.courseId && courseMap.get(task.courseId)) || "";
+            const hay = `${task.title} ${cName}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // 嚴格排序：未完成優先 -> 截止時間升冪 -> 優先級降冪
+        filtered.sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          const timeA = parseLocalDateTime(a.dueAt)?.getTime() ?? Infinity;
+          const timeB = parseLocalDateTime(b.dueAt)?.getTime() ?? Infinity;
+          if (timeA !== timeB) return timeA - timeB;
+          return (PRIORITY_WEIGHT[b.priority] || 0) - (PRIORITY_WEIGHT[a.priority] || 0);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📭</div>
+              <div>沒有符合條件的作業項目</div>
+            </div>
+          `;
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const task of filtered) {
+          const cd = getCountdownInfo(task, now);
+          const courseName = (task.courseId && courseMap.get(task.courseId)) || "無關聯課程";
+
+          const card = document.createElement("article");
+          card.className = "task-card";
+          if (task.completed) card.classList.add("is-completed");
+          else if (cd.isOverdue) card.classList.add("is-overdue");
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "task-checkbox";
+          checkbox.checked = task.completed;
+          checkbox.setAttribute("aria-label", `標記「${task.title}」為${task.completed ? "未完成" : "已完成"}`);
+          checkbox.addEventListener("change", () => toggleTaskCompleted(task.id));
+
+          const body = document.createElement("div");
+          body.className = "task-body";
+
+          const top = document.createElement("div");
+          top.className = "task-top";
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "task-title";
+          titleEl.textContent = task.title;
+          top.appendChild(titleEl);
+
+          const pBadge = document.createElement("span");
+          pBadge.className = `badge badge-${escapeHtml(task.priority)}`;
+          pBadge.textContent = PRIORITY_LABELS[task.priority] || task.priority;
+          top.appendChild(pBadge);
+
+          const meta = document.createElement("div");
+          meta.className = "task-meta";
+          meta.innerHTML = `
+            <span class="badge badge-course">${escapeHtml(courseName)}</span>
+            <span>🕒 ${escapeHtml(formatDisplayDateTime(task.dueAt))}</span>
+            <span class="countdown-text ${escapeHtml(cd.cls)}">${escapeHtml(cd.text)}</span>
+          `;
+
+          body.appendChild(top);
+          body.appendChild(meta);
+
+          const actions = document.createElement("div");
+          actions.className = "task-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-sm";
+          editBtn.textContent = "編輯";
+          editBtn.addEventListener("click", () => startEditTask(task.id));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-sm btn-danger";
+          delBtn.textContent = "刪除";
+          delBtn.addEventListener("click", () => deleteTask(task.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          card.appendChild(checkbox);
+          card.appendChild(body);
+          card.appendChild(actions);
+          frag.appendChild(card);
+        }
+
+        listEl.appendChild(frag);
+      }
+
+      /* =========================================
+         FR-01 課程 CRUD 與重疊警告
+         ========================================= */
+      function populatePeriodSelects() {
+        const startSel = document.getElementById("courseStartSelect");
+        const endSel = document.getElementById("courseEndSelect");
+        startSel.innerHTML = "";
+        endSel.innerHTML = "";
+        for (let p = 1; p <= 14; p++) {
+          const o1 = document.createElement("option");
+          o1.value = String(p);
+          o1.textContent = `第 ${p} 節`;
+          startSel.appendChild(o1);
+
+          const o2 = document.createElement("option");
+          o2.value = String(p);
+          o2.textContent = `第 ${p} 節`;
+          endSel.appendChild(o2);
+        }
+        startSel.value = "1";
+        endSel.value = "2";
+      }
+
+      function checkCourseOverlap(dayOfWeek, startPeriod, endPeriod, excludeId) {
+        return state.courses.filter((c) => {
+          if (c.id === excludeId) return false;
+          if (c.dayOfWeek !== dayOfWeek) return false;
+          return startPeriod <= c.endPeriod && endPeriod >= c.startPeriod;
+        });
+      }
+
+      function updateOverlapWarning() {
+        const warningBox = document.getElementById("courseWarningBox");
+        const editId = document.getElementById("courseIdInput").value;
+        const day = Number(document.getElementById("courseDaySelect").value);
+        const start = Number(document.getElementById("courseStartSelect").value);
+        const end = Number(document.getElementById("courseEndSelect").value);
+
+        if (start > end) {
+          warningBox.classList.remove("show");
+          warningBox.textContent = "";
+          return;
+        }
+
+        const overlaps = checkCourseOverlap(day, start, end, editId);
+        if (overlaps.length > 0) {
+          const names = overlaps.map((c) => `「${c.name}」(第 ${c.startPeriod}-${c.endPeriod} 節)`).join("、");
+          warningBox.textContent = `⚠️ 提醒：此時間與 ${DAY_LABELS[day]} 的 ${names} 節次重疊（仍可強制儲存）。`;
+          warningBox.classList.add("show");
+        } else {
+          warningBox.classList.remove("show");
+          warningBox.textContent = "";
+        }
+      }
+
+      function resetCourseForm() {
+        document.getElementById("courseForm").reset();
+        document.getElementById("courseIdInput").value = "";
+        document.getElementById("courseFormTitle").textContent = "新增課程";
+        document.getElementById("courseSubmitBtn").textContent = "＋ 新增課程";
+        document.getElementById("courseCancelEditBtn").style.display = "none";
+        document.getElementById("courseDeleteBtn").style.display = "none";
+        document.getElementById("courseErrorBox").classList.remove("show");
+        document.getElementById("courseWarningBox").classList.remove("show");
+        document.getElementById("courseStartSelect").value = "1";
+        document.getElementById("courseEndSelect").value = "2";
+      }
+
+      function startEditCourse(id) {
+        const course = state.courses.find((c) => c.id === id);
+        if (!course) return;
+        document.getElementById("courseIdInput").value = course.id;
+        document.getElementById("courseNameInput").value = course.name;
+        document.getElementById("courseDaySelect").value = String(course.dayOfWeek);
+        document.getElementById("courseStartSelect").value = String(course.startPeriod);
+        document.getElementById("courseEndSelect").value = String(course.endPeriod);
+        document.getElementById("courseRoomInput").value = course.room;
+        document.getElementById("courseFormTitle").textContent = `編輯課程：${course.name}`;
+        document.getElementById("courseSubmitBtn").textContent = "儲存變更";
+        document.getElementById("courseCancelEditBtn").style.display = "inline-flex";
+        document.getElementById("courseDeleteBtn").style.display = "inline-flex";
+        document.getElementById("courseErrorBox").classList.remove("show");
+        updateOverlapWarning();
+        switchMobileTab("courses");
+        document.getElementById("courseNameInput").focus();
+      }
+
+      async function deleteCourse(id) {
+        const course = state.courses.find((c) => c.id === id);
+        if (!course) return;
+        const ok = await showConfirm(
+          "刪除課程確認",
+          `確定要刪除課程「${course.name}」嗎？\n關聯的作業不會被刪除，將改為「無關聯課程」。`
+        );
+        if (!ok) return;
+
+        state.courses = state.courses.filter((c) => c.id !== id);
+        state.tasks = state.tasks.map((t) => (t.courseId === id ? { ...t, courseId: null } : t));
+        saveData();
+        resetCourseForm();
+        renderAll();
+        showToast(`已刪除課程「${course.name}」`, { type: "success" });
+      }
+
+      function handleCourseSubmit(e) {
+        e.preventDefault();
+        const errBox = document.getElementById("courseErrorBox");
+        errBox.classList.remove("show");
+
+        const editId = document.getElementById("courseIdInput").value;
+        const name = document.getElementById("courseNameInput").value.trim();
+        const dayOfWeek = Number(document.getElementById("courseDaySelect").value);
+        const startPeriod = Number(document.getElementById("courseStartSelect").value);
+        const endPeriod = Number(document.getElementById("courseEndSelect").value);
+        const room = document.getElementById("courseRoomInput").value.trim();
+
+        const errors = [];
+        if (name.length < 1 || name.length > 40) errors.push("課程名稱為必填，且須為 1–40 字。");
+        if (room.length > 20) errors.push("教室名稱不可超過 20 字。");
+        if (startPeriod < 1 || startPeriod > 14 || endPeriod < 1 || endPeriod > 14) errors.push("節次範圍必須在 1–14 之間。");
+        if (endPeriod < startPeriod) errors.push("結束節次不可小於開始節次。");
+
+        if (errors.length > 0) {
+          errBox.textContent = errors.join(" ");
+          errBox.classList.add("show");
+          return;
+        }
+
+        if (editId) {
+          const idx = state.courses.findIndex((c) => c.id === editId);
+          if (idx !== -1) {
+            state.courses[idx] = { id: editId, name, dayOfWeek, startPeriod, endPeriod, room };
+          }
+          showToast(`已更新課程「${name}」`, { type: "success" });
+        } else {
+          state.courses.push({
+            id: generateId("course"),
+            name,
+            dayOfWeek,
+            startPeriod,
+            endPeriod,
+            room
+          });
+          showToast(`已新增課程「${name}」`, { type: "success" });
+        }
+
+        saveData();
+        resetCourseForm();
+        renderAll();
+      }
+
+      /* =========================================
+         FR-02 作業 CRUD 與復原 (Undo)
+         ========================================= */
+      function setDefaultTaskDueAt() {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        d.setHours(23, 59, 0, 0);
+        document.getElementById("taskDueAtInput").value = toLocalDateTimeInput(d);
+      }
+
+      function resetTaskForm() {
+        document.getElementById("taskForm").reset();
+        document.getElementById("taskIdInput").value = "";
+        document.getElementById("taskFormTitle").textContent = "新增作業";
+        document.getElementById("taskSubmitBtn").textContent = "＋ 新增作業";
+        document.getElementById("taskCancelEditBtn").style.display = "none";
+        document.getElementById("taskErrorBox").classList.remove("show");
+        setDefaultTaskDueAt();
+      }
+
+      function startEditTask(id) {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        document.getElementById("taskIdInput").value = task.id;
+        document.getElementById("taskTitleInput").value = task.title;
+        document.getElementById("taskCourseSelect").value = task.courseId || "";
+        document.getElementById("taskPrioritySelect").value = task.priority;
+        document.getElementById("taskDueAtInput").value = task.dueAt;
+        document.getElementById("taskFormTitle").textContent = `編輯作業：${task.title}`;
+        document.getElementById("taskSubmitBtn").textContent = "儲存變更";
+        document.getElementById("taskCancelEditBtn").style.display = "inline-flex";
+        document.getElementById("taskErrorBox").classList.remove("show");
+        switchMobileTab("tasks");
+        document.getElementById("taskTitleInput").focus();
+      }
+
+      function toggleTaskCompleted(id) {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.completed = !task.completed;
+        saveData();
+        renderStats();
+        renderTasks();
+      }
+
+      function deleteTask(id) {
+        const idx = state.tasks.findIndex((t) => t.id === id);
+        if (idx === -1) return;
+        const removed = state.tasks.splice(idx, 1)[0];
+        lastDeletedTask = { task: removed, index: idx };
+        if (undoTimer) clearTimeout(undoTimer);
+        saveData();
+        renderStats();
+        renderTasks();
+
+        showToast(`已刪除作業「${removed.title}」`, {
+          duration: 5000,
+          undoAction: () => {
+            if (!lastDeletedTask) return;
+            state.tasks.splice(lastDeletedTask.index, 0, lastDeletedTask.task);
+            lastDeletedTask = null;
+            saveData();
+            renderStats();
+            renderTasks();
+            showToast("已復原刪除的作業", { type: "success" });
+          }
+        });
+
+        undoTimer = setTimeout(() => {
+          lastDeletedTask = null;
+        }, 5200);
+      }
+
+      function handleTaskSubmit(e) {
+        e.preventDefault();
+        const errBox = document.getElementById("taskErrorBox");
+        errBox.classList.remove("show");
+
+        const editId = document.getElementById("taskIdInput").value;
+        const title = document.getElementById("taskTitleInput").value.trim();
+        const rawCourseId = document.getElementById("taskCourseSelect").value;
+        const courseId = rawCourseId === "" ? null : rawCourseId;
+        const dueAt = document.getElementById("taskDueAtInput").value;
+        const priority = document.getElementById("taskPrioritySelect").value;
+
+        const errors = [];
+        if (title.length < 1 || title.length > 60) errors.push("作業標題為必填，且須為 1–60 字。");
+        if (!dueAt || !parseLocalDateTime(dueAt)) errors.push("請選擇有效的截止時間。");
+
+        if (errors.length > 0) {
+          errBox.textContent = errors.join(" ");
+          errBox.classList.add("show");
+          return;
+        }
+
+        if (editId) {
+          const idx = state.tasks.findIndex((t) => t.id === editId);
+          if (idx !== -1) {
+            state.tasks[idx] = {
+              ...state.tasks[idx],
+              title,
+              courseId,
+              dueAt,
+              priority
+            };
+          }
+          showToast(`已更新作業「${title}」`, { type: "success" });
+        } else {
+          state.tasks.push({
+            id: generateId("task"),
+            courseId,
+            title,
+            dueAt,
+            priority,
+            completed: false
+          });
+          showToast(`已新增作業「${title}」`, { type: "success" });
+        }
+
+        saveData();
+        resetTaskForm();
+        renderStats();
+        renderTasks();
+      }
+
+      /* =========================================
+         FR-04 匯出與匯入 JSON
+         ========================================= */
+      function handleExport() {
+        const now = new Date();
+        const fileName = `course-tracker-backup-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.json`;
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`已匯出備份：${fileName}`, { type: "success" });
+      }
+
+      function handleImportFile(e) {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const check = validateSchema(parsed);
+            if (!check.ok) {
+              showToast(`匯入失敗：${check.reason}`, { type: "error", duration: 5000 });
+              return;
+            }
+            const ok = await showConfirm(
+              "確認匯入備份",
+              `驗證通過！即將覆蓋目前資料：\n• 課程：${parsed.courses.length} 筆\n• 作業：${parsed.tasks.length} 筆\n\n是否繼續還原？`
+            );
+            if (!ok) return;
+
+            state = parsed;
+            saveData();
+            resetCourseForm();
+            resetTaskForm();
+            renderAll();
+            showToast(`匯入成功：已還原 ${parsed.courses.length} 門課程、${parsed.tasks.length} 筆作業`, { type: "success", duration: 4500 });
+          } catch (err) {
+            showToast("匯入失敗：JSON 解析錯誤，原資料已保留。", { type: "error", duration: 5000 });
+          }
+        };
+        reader.onerror = () => {
+          showToast("匯入失敗：無法讀取檔案。", { type: "error" });
+        };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      /* =========================================
+         手機版 Tab 切換
+         ========================================= */
+      function switchMobileTab(tab) {
+        activeMobileTab = tab;
+        document.querySelectorAll(".mobile-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tab);
+        });
+        document.getElementById("coursesPanel").classList.toggle("hidden-mobile", tab !== "courses");
+        document.getElementById("tasksPanel").classList.toggle("hidden-mobile", tab !== "tasks");
+      }
+
+      /* =========================================
+         事件綁定與初始化
+         ========================================= */
+      function bindEvents() {
+        document.getElementById("themeToggleBtn").addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme");
+          applyTheme(cur === "dark" ? "light" : "dark");
+        });
+
+        document.getElementById("exportBtn").addEventListener("click", handleExport);
+        document.getElementById("importBtn").addEventListener("click", () => {
+          document.getElementById("importFileInput").click();
+        });
+        document.getElementById("importFileInput").addEventListener("change", handleImportFile);
+
+        // 課程表單事件
+        document.getElementById("courseForm").addEventListener("submit", handleCourseSubmit);
+        document.getElementById("courseCancelEditBtn").addEventListener("click", resetCourseForm);
+        document.getElementById("courseDeleteBtn").addEventListener("click", () => {
+          const id = document.getElementById("courseIdInput").value;
+          if (id) deleteCourse(id);
+        });
+        ["courseDaySelect", "courseStartSelect", "courseEndSelect"].forEach((id) => {
+          document.getElementById(id).addEventListener("change", updateOverlapWarning);
+        });
+
+        // 作業表單事件
+        document.getElementById("taskForm").addEventListener("submit", handleTaskSubmit);
+        document.getElementById("taskCancelEditBtn").addEventListener("click", resetTaskForm);
+
+        // 篩選與搜尋
+        document.querySelectorAll(".pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentFilter = btn.dataset.filter;
+            document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderTasks();
+          });
+        });
+
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+          searchQuery = e.target.value;
+          renderTasks();
+        });
+
+        // 手機版分頁
+        document.querySelectorAll(".mobile-tab").forEach((btn) => {
+          btn.addEventListener("click", () => switchMobileTab(btn.dataset.tab));
+        });
+
+        // 自訂確認框事件
+        document.getElementById("confirmCancelBtn").addEventListener("click", () => closeConfirm(false));
+        document.getElementById("confirmOkBtn").addEventListener("click", () => closeConfirm(true));
+        document.getElementById("confirmModal").addEventListener("click", (e) => {
+          if (e.target.id === "confirmModal") closeConfirm(false);
+        });
+      }
+
+      function init() {
+        initTheme();
+        populatePeriodSelects();
+        setDefaultTaskDueAt();
+        loadData();
+        bindEvents();
+        renderAll();
+        // 每分鐘自動更新剩餘時間與統計
+        setInterval(() => {
+          renderStats();
+          renderTasks();
+        }, 60000);
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
